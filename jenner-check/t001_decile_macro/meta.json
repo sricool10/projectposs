@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_decile_macro",
+  "source_file": "decile.sas",
+  "source_blob_sha": "90dd426f22af53089cb0468295ff18aaee7fb0ca",
+  "source_commit": "79479b4117828e9b12d86c36b56e03c57cc5e7a2",
+  "notes": "decile macro and its Export_Excel helper (Macros.zip) unchanged, called as in the HCP script on 20 mock rows; excel_folder set to ."
+}

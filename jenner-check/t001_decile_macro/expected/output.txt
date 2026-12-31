@@ -1,0 +1,46 @@
+                                                   The Jenner System             10:43 Thursday, December 31, 2026     1
+
+
+--------
+    19.4
+                                                   The Jenner System             10:43 Thursday, December 31, 2026     2
+
+
+--------
+    61.8
+                                                   The Jenner System             10:43 Thursday, December 31, 2026     3
+
+
+--------
+    80.4
+                                                   The Jenner System             10:43 Thursday, December 31, 2026     4
+
+
+--------
+   161.6
+                                                   The Jenner System             10:43 Thursday, December 31, 2026     5
+
+               Npi         COMT_       PD_          CD_       Total_     COMT_       PD_          CD_        Total_
+    Obs    Name_unique    TRx_num    TRx_num    LD_TRx_num      TRx     TRx_dec    TRx_dec    LD_TRx_dec    TRx_dec
+
+      1      1004_DD         30         90          120         240        10         10          10           10
+      2      1014_NN         26         70           99         195         9          9           9            9
+      3      1010_JJ         22         61           80         163         8          8           8            8
+      4      1007_GG         18         52           66         136         7          7           7            7
+      5      1018_RR         16         44           58         118         6          6           6            6
+      6      1001_AA         12         40           55         107         4          5           5            5
+      7      1012_LL         14         37           47          98         5          5           5            5
+      8      1009_II          9         33           41          83         3          4           4            4
+      9      1017_QQ         11         31           40          82         3          4           3            3
+     10      1015_OO          8         29           35          72         2          3           3            3
+     11      1020_TT          6         23           28          57         2          2           2            2
+     12      1002_BB          0         25           30          55         0          3           3            2
+     13      1008_HH          5         20           25          50         1          2           2            2
+     14      1003_CC          7         18           22          47         2          2           1            1
+     15      1019_SS          4         15           19          38         1          1           1            1
+     16      1005_EE          3         11           14          28         1          1           1            1
+     17      1016_PP          2          9           12          23         1          1           1            1
+     18      1011_KK          1          6            8          15         1          1           1            1
+     19      1013_MM          0          4            5           9         0          1           1            1
+     20      1006_FF          0          0            0           0         0          0           0            0
+

@@ -1,0 +1,272 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* mock rows standing in for PD_HCP_Universe_Condensed_2 (one row per NPI_Name) */
+5          data PD_HCP_Universe_Condensed_2;
+6             length NpiName_unique $80;
+7             input NpiName_unique $ COMT_TRx_num PD_TRx_num CD_LD_TRx_num;
+8             Total_TRx = sum(COMT_TRx_num, PD_TRx_num, CD_LD_TRx_num);
+9             datalines;
+30         ;
+31         run;
+
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_2 has 20 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+32
+33         %let excel_folder=.;
+34
+35         /* Export_Excel.sas from Macros.zip, unchanged */
+36         /* Macro to export to Excel */
+37         /* dataset_name is the input dataset name that will be exported to Excel*/
+38         /* excel_file_name is the Excel file name of the output Excel file; Optional: default is dataset_name */
+39         /* Sheet_name is the Excel sheet name in the output Excel file; Optional: default is "Sheet1" */
+40
+41         %macro export_excel (dataset_name=, excel_file_name=&dataset_name., sheet_name=Sheet1);
+42
+43         PROC EXPORT DATA= &dataset_name.
+44                     dbms=xlsx
+45                     OUTFILE= "&excel_folder.\&excel_file_name."
+46                     REPLACE;
+47              SHEET="&sheet_name.";
+48         RUN;
+49
+50         %mend export_excel;
+51
+52         /******************* Decile Macro **************************
+53         Last Updated: Sep 14, 2009
+54
+55         decile(indata=, decile_var=, num_groups=, outvar=, outdata=);
+56
+57         Inputs:
+58         1) indata: input dataset
+59         2) decile_var: variable used for deciling (TRxs etc)
+60         3) num_groups: number of groups to be created. num_groups = 10 for deciling, = 5 for quintiling
+61         4) outvar: variable to store the decile information. This variable will be added in the output dataset. Should be different from all vars in input dataset.
+62         5) outdata: output dataset
+63         ******************* Decile Macro **************************/
+64
+65         %macro decile(indata=, decile_var=, num_groups=, outvar=, outdata=);
+66
+67
+68         /* Get the sum of the deciling variable assigned to each decile */
+69         proc sql;
+70            select sum(&decile_var.)/&num_groups. into: decile_sum_var
+71            from &indata.;
+72         quit;
+73
+74         %put Total across all respondents is &decile_sum_var.;
+75
+76         /* Sort the data in the descending order of the variable used for deciling */
+77         proc sort data=&indata. out=&outdata.;
+78            by descending &decile_var.;
+79         run;
+80
+81         /* Assign deciles */
+82         data &outdata.;
+83            set &outdata.;
+84
+85            retain cumul_sum;
+86            retain prev_value;
+87            retain &outvar.;
+88
+89            if _N_ = 1 then do;
+90               cumul_sum = 0;
+91         	  prev_value = 0;
+92         	  &outvar. = &num_groups;
+93            end;
+94
+95            /* When the cumulative value of the variable crosses another threshold, update the decile value.
+96               However, if the variable value is same as of the previous record, keep the same decile to avoid
+97               assigning different decile values for 2 records with same value for the decile variable */
+98
+99            if  cumul_sum > (1+ &num_groups. - &outvar.)* &decile_sum_var. then do;
+100               if &decile_var. ne prev_value then &outvar. = &outvar. - 1;
+101           end;
+102
+103           cumul_sum = cumul_sum + &decile_var.;
+104
+105           prev_value = &decile_var.;
+106
+107           /* Set the decile to 0 for all nonwriters */
+108           if &decile_var. <= 0 then &outvar. = 0;
+109
+110           drop cumul_sum prev_value;
+111        run;
+112
+113        /* Run decile summary */
+114        proc means data = &outdata. nway noprint missing;
+115           class &outvar. ;
+116           var &decile_var.;
+117           output out=&outvar._summ sum= min= max= N= / autoname;
+118        run;
+119
+120        %export_excel (dataset_name = &outvar._summ);
+121
+122        %mend decile;
+123
+124        %decile(indata=PD_HCP_Universe_Condensed_2, decile_var=COMT_TRx_num, num_groups=10, outvar=COMT_TRx_dec,
+125        outdata=PD_HCP_Universe_Condensed_3);
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+Total across all respondents is     19.4
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_2.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_3 has 20 observations and 5 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_3.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_3 has 20 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_3.
+NOTE: The data set WORK.COMT_TRX_DEC_SUMM has 11 observations and 7 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: The export data set has 11 observations and 7 variables.
+NOTE: ".\COMT_TRx_dec_summ" file was successfully created.
+NOTE: PROCEDURE EXPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+126
+127        %decile(indata=PD_HCP_Universe_Condensed_3, decile_var=PD_TRx_num, num_groups=10, outvar=PD_TRx_dec,
+128        outdata=PD_HCP_Universe_Condensed_4);
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+Total across all respondents is     61.8
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_3.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_4 has 20 observations and 6 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_4.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_4 has 20 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_4.
+NOTE: The data set WORK.PD_TRX_DEC_SUMM has 11 observations and 7 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: The export data set has 11 observations and 7 variables.
+NOTE: ".\PD_TRx_dec_summ" file was successfully created.
+NOTE: PROCEDURE EXPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+129
+130        %decile(indata=PD_HCP_Universe_Condensed_4, decile_var=CD_LD_TRx_num, num_groups=10, outvar=CD_LD_TRx_dec,
+131        outdata=PD_HCP_Universe_Condensed_5);
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+Total across all respondents is     80.4
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_4.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_5 has 20 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_5.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_5 has 20 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_5.
+NOTE: The data set WORK.CD_LD_TRX_DEC_SUMM has 11 observations and 7 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: The export data set has 11 observations and 7 variables.
+NOTE: ".\CD_LD_TRx_dec_summ" file was successfully created.
+NOTE: PROCEDURE EXPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+132
+133        %decile(indata=PD_HCP_Universe_Condensed_5, decile_var=Total_TRx, num_groups=10, outvar=Total_TRx_dec,
+134        outdata=PD_HCP_Universe_Condensed_Final);
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+Total across all respondents is    161.6
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_5.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_FINAL has 20 observations and 8 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_FINAL.
+NOTE: The data set WORK.PD_HCP_UNIVERSE_CONDENSED_FINAL has 20 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_FINAL.
+NOTE: The data set WORK.TOTAL_TRX_DEC_SUMM has 11 observations and 7 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: The export data set has 11 observations and 7 variables.
+NOTE: ".\Total_TRx_dec_summ" file was successfully created.
+NOTE: PROCEDURE EXPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+135
+136        proc print data=PD_HCP_Universe_Condensed_Final;
+137        run;
+
+NOTE: There were 20 observations read from the data set WORK.PD_HCP_UNIVERSE_CONDENSED_FINAL.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
